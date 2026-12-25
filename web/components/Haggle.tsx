@@ -86,7 +86,12 @@ function Bargain({ catalog }: { catalog: Catalog }) {
         <p>Listed at ${brief.item.list_price}. Your limit is ${brief.limit}.</p>
       </div>
       {receipt && <ReceiptCard receipt={receipt} />}
-      {waiting && <PurchaseCard activity={waiting} item={brief.item.name} />}
+      {waiting && (
+        <PurchaseCard
+          key={waiting.call.id} activity={waiting} item={brief.item.name}
+          given={negotiation.rounds.at(-1)?.trades ?? []} trades={catalog.trades}
+        />
+      )}
       <HaggleTable brief={brief} negotiation={negotiation} trades={catalog.trades} columns={catalog.rounds + 1} />
       <section className="voice" aria-live="polite" aria-busy={chat.busy}>
         <h3>Your AI</h3>

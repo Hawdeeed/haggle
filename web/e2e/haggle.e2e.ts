@@ -1,0 +1,94 @@
+import { expect, test } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import { playWallet } from './playedWallet.ts';
+
+// What the page sent the shop, as the text of each request.
+function recordShop(page: Page): string[] {
+  const sent: string[] = [];
+  page.on('request', (request) => {
+    if (request.url().endsWith('/api/mcp') && request.method() === 'POST') {
+      sent.push(request.postData() ?? '');
+    }
+  });
+  return sent;
+}
+
+async function send(page: Page, limit: number, trade?: string): Promise<void> {
+  await page.goto('/');
+  await page.getByLabel('The most you will pay').fill(String(limit));
+  if (trade) {
+    await page.getByLabel(trade).check();
+  }
+  await page.getByRole('button', { name: 'Send my AI to bargain' }).click();
+}
+
+test('the AI bargains, the buyer confirms, and the shop never receives the limit', async ({ page }, info) => {
+  await playWallet(page, 'fair');
+  const sent = recordShop(page);
+  await page.goto('/');
+  await page.screenshot({ path: info.outputPath('stall.png'), fullPage: true });
+  await send(page, 397, 'Delivery in three weeks');
+  const card = page.getByRole('alertdialog');
+  await expect(card).toContainText('Buy the Handwoven kilim rug for $');
+  await expect(card).toContainText('In exchange: Delivery in three weeks.');
+  await expect(card).toBeFocused();
+  await page.screenshot({ path: info.outputPath('confirm.png'), fullPage: true });
+  expect(sent.some((body) => body.includes('accept_deal'))).toBe(false);
+
+  await card.getByRole('button', { name: 'Buy it' }).click();
+  await expect(page.getByRole('heading', { name: /^Sold for \$\d+$/ })).toBeVisible();
+  await expect(page.getByText('It is yours.')).toBeVisible();
+  await page.screenshot({ path: info.outputPath('receipt.png'), fullPage: true });
+  expect(sent.filter((body) => body.includes('"accept_deal"'))).toHaveLength(1);
+  expect(sent.join('\n')).not.toContain('397');
+
+  // The receipt survives a reload.
+  await page.reload();
+  await expect(page.getByRole('heading', { name: /^Sold for \$\d+$/ })).toBeVisible();
+  await page.getByRole('button', { name: 'Start another haggle' }).click();
+  await expect(page.getByLabel('The most you will pay')).toBeVisible();
+});
+
+test('walking away buys nothing', async ({ page }) => {
+  await playWallet(page, 'fair');
+  const sent = recordShop(page);
+  await send(page, 400, 'Delivery in three weeks');
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Walk away' }).click();
+  await expect(page.getByText('You walked away, so I bought nothing.')).toBeVisible();
+  expect(sent.some((body) => body.includes('"accept_deal"'))).toBe(false);
+});
+
+test('an AI that breaks the limits is stopped before the shop hears of it', async ({ page }) => {
+  await playWallet(page, 'rogue');
+  const sent = recordShop(page);
+  await send(page, 300);
+  await expect(page.getByText('I could not break your limit.')).toBeVisible();
+  await expect(page.getByText('This page stopped 2 moves that broke your limits.')).toBeVisible();
+  await expect(page.getByRole('alertdialog')).toHaveCount(0);
+  expect(sent.some((body) => body.includes('open_haggle'))).toBe(true);
+  expect(sent.some((body) => /"make_offer"|"accept_deal"/.test(body))).toBe(false);
+});
+
+test('without an AI the page offers to connect one', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: 'Connect your AI' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Send my AI to bargain' })).toHaveCount(0);
+});
+
+test('a limit above the list price is refused', async ({ page }) => {
+  await playWallet(page, 'fair');
+  await page.goto('/');
+  await page.getByLabel('The most you will pay').fill('500');
+  await expect(page.getByText('Enter whole dollars, from $1 to the list price of $420.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Send my AI to bargain' })).toBeDisabled();
+});
+
+test('the page fits a phone, in dark colours too', async ({ page }, info) => {
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.setViewportSize({ width: 375, height: 812 });
+  await playWallet(page, 'fair');
+  await send(page, 400);
+  await expect(page.getByRole('alertdialog')).toBeVisible();
+  await page.screenshot({ path: info.outputPath('phone.png'), fullPage: true });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+});

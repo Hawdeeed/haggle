@@ -3,15 +3,31 @@
 // The table where the haggle happens: the chart, the ledger of offers, what the buyer's AI says, the card that asks
 // the buyer before anything is bought, and the receipt.
 
+import { useEffect, useRef } from 'react';
 import type { ToolActivity } from '@tensorpass/aiconnect-react';
 import type { Brief, Trade } from '../lib/brief.ts';
 import type { Negotiation, Receipt } from '../lib/negotiation.ts';
 import { PriceChart } from './PriceChart.tsx';
 
-export function PurchaseCard({ activity, item }: { activity: ToolActivity; item: string }) {
+const namesOf = (ids: string[], trades: Trade[]) => ids
+  .map((id) => trades.find((trade) => trade.id === id)?.name ?? id).join(', ');
+
+interface PurchaseCardProps {
+  activity: ToolActivity;
+  item: string;
+  // The ids of the trades the price depends on.
+  given: string[];
+  trades: Trade[];
+}
+
+export function PurchaseCard({ activity, item, given, trades }: PurchaseCardProps) {
+  const card = useRef<HTMLElement>(null);
+  // The card can appear while the buyer looks elsewhere, so it takes the focus.
+  useEffect(() => card.current?.focus(), []);
   return (
-    <section className="purchase" role="alertdialog" aria-labelledby="purchase-title">
+    <section ref={card} tabIndex={-1} className="purchase" role="alertdialog" aria-labelledby="purchase-title">
       <h2 id="purchase-title">Buy the {item} for ${String(activity.call.arguments.price)}?</h2>
+      {given.length > 0 && <p><strong>In exchange: {namesOf(given, trades)}.</strong></p>}
       <p>Your AI cannot buy without you. This is a demo shop, so nothing is charged or shipped.</p>
       <div className="choices">
         <button type="button" className="primary" onClick={() => activity.decide?.('approve')}>Buy it</button>
@@ -42,7 +58,6 @@ export function ReceiptCard({ receipt }: { receipt: Receipt }) {
 const OUTCOME = { accepted: 'Accepted', countered: 'Countered', lowball: 'Too low, round lost' };
 
 export function Ledger({ negotiation, trades }: { negotiation: Negotiation; trades: Trade[] }) {
-  const nameOf = (id: string) => trades.find((trade) => trade.id === id)?.name ?? id;
   return (
     <div className="ledger">
       <table>
@@ -58,7 +73,7 @@ export function Ledger({ negotiation, trades }: { negotiation: Negotiation; trad
               <tr key={index}>
                 <td>
                   ${round.offer}
-                  {added.length > 0 && <small>With: {added.map(nameOf).join(', ')}</small>}
+                  {added.length > 0 && <small>With: {namesOf(added, trades)}</small>}
                 </td>
                 <td>${round.asking}</td>
                 <td>{OUTCOME[round.status]}<small>{round.says}</small></td>
@@ -81,7 +96,9 @@ interface TableProps {
 export function HaggleTable({ brief, negotiation, trades, columns }: TableProps) {
   return (
     <>
-      <PriceChart negotiation={negotiation} limit={brief.limit} columns={columns} />
+      {negotiation.listPrice !== null && (
+        <PriceChart negotiation={negotiation} limit={brief.limit} columns={columns} />
+      )}
       {negotiation.rounds.length > 0 && <Ledger negotiation={negotiation} trades={trades} />}
       {negotiation.heldBack.length > 0 && (
         <p className="held" role="status">
