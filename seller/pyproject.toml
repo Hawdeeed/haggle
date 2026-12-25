@@ -1,0 +1,23 @@
+[project]
+name = "haggle-seller"
+version = "0.1.0"
+description = "The seller of Haggle: a deterministic bargaining engine behind an MCP server."
+requires-python = ">=3.12"
+license = "MIT"
+dependencies = ["mcp>=2.4,<3", "starlette>=1.11,<2", "uvicorn>=0.58,<1"]
+
+[dependency-groups]
+dev = ["httpx>=0.29", "pytest>=9.2", "ruff>=0.17"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
