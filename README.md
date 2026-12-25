@@ -70,9 +70,12 @@ Connect an AI account through [AI Wallet](https://tensorpass.app/wallet) to star
 
 | Variable | Used by | Default |
 | --- | --- | --- |
-| `SELLER_URL` | web, at build time and at run time | `http://127.0.0.1:8000` |
+| `SELLER_URL` | web | `http://127.0.0.1:8000` |
+| `HAGGLE_PROXY_KEY` | web and seller: the secret they share, so the seller can tell visitors apart | none |
+| `VISITOR_ADDRESS_HEADER` | web: the header your host sets to the visitor's address | `x-real-ip` |
 | `NEXT_PUBLIC_TENSORPASS_SITE_KEY` | web, at build time | none |
 | `HOST`, `PORT` | seller | `127.0.0.1`, `8000` |
+| `HAGGLE_RATE_LIMIT` | seller: calls a visitor may make in a minute | `90` |
 | `HAGGLE_HOSTS` | seller: the `Host` values it answers | `127.0.0.1:8000,localhost:8000` |
 | `HAGGLE_ORIGINS` | seller: the page origins it answers | `http://localhost:3000,http://127.0.0.1:3000` |
 
@@ -94,7 +97,7 @@ buyer's limit, and the test checks that the shop never hears its offers.
 - Your AI provider sees your limit, since your AI needs it to bargain.
 - Open haggles live in the memory of one seller process, for 30 minutes.
 - A buyer can open haggle after haggle and hope for a softer seller. The price still never falls below the floor range.
-- The seller has no rate limit of its own yet.
+- Without `HAGGLE_PROXY_KEY`, every visitor of the web app shares one rate limit.
 
 ## Why three offers
 

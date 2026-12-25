@@ -5,7 +5,7 @@ Each line becomes an issue and a branch of its own.
 ## Before the first release
 
 - [ ] Haggle with real models through AI Wallet, and tune the instructions from the results.
-- [ ] Add a rate limit to the seller.
+- [x] Add a rate limit to the seller.
 - [ ] Deploy the web app and the seller, and add a site key.
 
 ## Later
