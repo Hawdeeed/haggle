@@ -3,8 +3,8 @@
 import { defineConfig, devices } from '@playwright/test';
 
 const WEB = 'http://localhost:3100';
-// The address `npm run build` wrote into the page's rewrite, unless SELLER_URL named another.
-const SELLER = 'http://127.0.0.1:8000';
+const SELLER = 'http://127.0.0.1:8100';
+const HAGGLE_PROXY_KEY = 'played-key';
 const python = process.platform === 'win32' ? '.venv\\Scripts\\python.exe' : '.venv/bin/python';
 
 export default defineConfig({
@@ -21,8 +21,8 @@ export default defineConfig({
       command: `${python} -m haggle_seller`,
       cwd: '../seller',
       url: `${SELLER}/healthz`,
-      env: { PORT: '8000', HAGGLE_HOSTS: '127.0.0.1:8000', HAGGLE_ORIGINS: WEB },
+      env: { PORT: '8100', HAGGLE_HOSTS: '127.0.0.1:8100', HAGGLE_ORIGINS: WEB, HAGGLE_PROXY_KEY, HAGGLE_RATE_LIMIT: '30' },
     },
-    { command: 'npm start -- -p 3100', url: WEB },
+    { command: 'npm start -- -p 3100', url: WEB, env: { SELLER_URL: SELLER, HAGGLE_PROXY_KEY } },
   ],
 });

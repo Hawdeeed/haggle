@@ -18,6 +18,7 @@ from starlette.responses import JSONResponse, Response
 
 from .catalog import ITEMS, TRADES
 from .engine import ROUNDS, Haggle, HaggleError
+from .rate_limit import DEFAULT_LIMIT, RateLimit, RateLimitMiddleware
 from .store import HaggleStore
 
 # A call to any tool here is far below 16 KB.
@@ -158,7 +159,7 @@ def _list(name: str, default: str) -> list[str]:
 
 def create_app(store: HaggleStore | None = None) -> Starlette:
     """The ASGI app. The page reaches it through the web app's own origin, so it needs no CORS."""
-    return create_server(store).streamable_http_app(
+    app = create_server(store).streamable_http_app(
         json_response=True,
         stateless_http=True,
         max_request_body_size=MAX_BODY_BYTES,
@@ -167,3 +168,9 @@ def create_app(store: HaggleStore | None = None) -> Starlette:
             allowed_origins=_list("HAGGLE_ORIGINS", "http://localhost:3000,http://127.0.0.1:3000"),
         ),
     )
+    app.add_middleware(
+        RateLimitMiddleware,
+        limit=RateLimit(int(os.environ.get("HAGGLE_RATE_LIMIT", DEFAULT_LIMIT))),
+        key=os.environ.get("HAGGLE_PROXY_KEY", ""),
+    )
+    return app

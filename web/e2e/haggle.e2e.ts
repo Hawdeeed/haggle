@@ -2,6 +2,12 @@ import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { playWallet } from './playedWallet.ts';
 
+// Each test comes from an address of its own, so one test's requests never count against another's.
+test.beforeEach(async ({ context }, info) => {
+  const address = `203.0.113.${info.line}`;
+  await context.setExtraHTTPHeaders({ 'x-real-ip': address });
+});
+
 // What the page sent the shop, as the text of each request.
 function recordShop(page: Page): string[] {
   const sent: string[] = [];
@@ -91,4 +97,14 @@ test('the page fits a phone, in dark colours too', async ({ page }, info) => {
   await expect(page.getByRole('alertdialog')).toBeVisible();
   await page.screenshot({ path: info.outputPath('phone.png'), fullPage: true });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+});
+
+test('one busy visitor is slowed down and the others are not', async ({ request }) => {
+  const list = (address: string) => request.post('/api/mcp', {
+    headers: { accept: 'application/json, text/event-stream', 'x-real-ip': address },
+    data: { jsonrpc: '2.0', id: 1, method: 'tools/list', params: {} },
+  });
+  const statuses = await Promise.all(Array.from({ length: 31 }, async () => (await list('198.51.100.1')).status()));
+  expect(statuses.filter((status) => status === 429)).toHaveLength(1);
+  expect((await list('198.51.100.2')).status()).toBe(200);
 });
