@@ -1,0 +1,9 @@
+# Changelog
+
+## Unreleased
+
+- Seller: a deterministic bargaining engine with a secret lowest price, three rounds and trades.
+- Seller: an MCP server with `open_haggle`, `make_offer` and `accept_deal`.
+- Web: a guard that keeps offers, purchases and trades within the buyer's limits, in the browser.
+- Web: the stall, a live price chart, the purchase card and a receipt with a score.
+- Tests: whole haggles in a browser, with an honest AI and a rogue one.
