@@ -45,6 +45,9 @@ fieldset { min-width: 0; padding: 0; border: 0; }
 h1 { max-width: 16ch; margin-top: 2rem; font-size: clamp(2.25rem, 7vw, 4rem); line-height: 1.02; text-wrap: balance; }
 .lede { max-width: 56ch; margin-top: 1rem; color: var(--muted); font-size: 1.125rem; }
 
+main:has(.haggle) .masthead { padding-bottom: 1.5rem; }
+main:has(.haggle) :is(h1, .lede) { display: none; }
+
 legend, .term-title { padding: 0; margin-bottom: 0.75rem; font-weight: 600; }
 .term-title { display: block; }
 
@@ -105,7 +108,7 @@ button:focus-visible, input[type='checkbox']:focus-visible { outline: 3px solid 
 .key-buyer::before { border-color: var(--buyer); }
 .key-limit::before { border-color: var(--muted); border-top-style: dashed; }
 .plot { position: relative; margin-top: 0.75rem; }
-.plot svg { display: block; width: 100%; height: auto; }
+.plot svg { display: block; width: 100%; }
 .grid { stroke: var(--line); }
 .crosshair { stroke: var(--muted); }
 .limit { stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 6 4; }
@@ -141,7 +144,10 @@ td small { display: block; color: var(--muted); font-size: 0.875rem; }
 
 .purchase, .receipt { padding: 1.5rem; border: 2px solid var(--ink); border-radius: 6px; background: var(--raised); }
 .purchase h2, .receipt h2 { font-size: 1.75rem; line-height: 1.15; text-wrap: balance; }
-.purchase p { margin: 0.5rem 0 1.25rem; color: var(--muted); }
+.purchase p { margin-top: 0.5rem; color: var(--muted); }
+.purchase strong { color: var(--ink); }
+.purchase .choices { margin-top: 1.25rem; }
+.purchase:focus { outline: none; }
 .receipt dl { display: grid; margin: 1rem 0; }
 .receipt dl div { display: flex; justify-content: space-between; gap: 1rem; padding: 0.375rem 0; border-top: 1px solid var(--line); }
 .receipt dt { color: var(--muted); }
