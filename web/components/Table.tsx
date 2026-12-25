@@ -1,0 +1,94 @@
+'use client';
+
+// The table where the haggle happens: the chart, the ledger of offers, what the buyer's AI says, the card that asks
+// the buyer before anything is bought, and the receipt.
+
+import type { ToolActivity } from '@tensorpass/aiconnect-react';
+import type { Brief, Trade } from '../lib/brief.ts';
+import type { Negotiation, Receipt } from '../lib/negotiation.ts';
+import { PriceChart } from './PriceChart.tsx';
+
+export function PurchaseCard({ activity, item }: { activity: ToolActivity; item: string }) {
+  return (
+    <section className="purchase" role="alertdialog" aria-labelledby="purchase-title">
+      <h2 id="purchase-title">Buy the {item} for ${String(activity.call.arguments.price)}?</h2>
+      <p>Your AI cannot buy without you. This is a demo shop, so nothing is charged or shipped.</p>
+      <div className="choices">
+        <button type="button" className="primary" onClick={() => activity.decide?.('approve')}>Buy it</button>
+        <button type="button" onClick={() => activity.decide?.('decline')}>Walk away</button>
+      </div>
+    </section>
+  );
+}
+
+export function ReceiptCard({ receipt }: { receipt: Receipt }) {
+  return (
+    <section className="receipt" aria-labelledby="receipt-title">
+      <h2 id="receipt-title">Sold for ${receipt.price}</h2>
+      <dl>
+        <div><dt>Item</dt><dd>{receipt.item}</dd></div>
+        <div><dt>List price</dt><dd>${receipt.listPrice}</dd></div>
+        <div><dt>You saved</dt><dd>${receipt.saved}</dd></div>
+        <div><dt>Seller&apos;s secret lowest</dt><dd>${receipt.lowest}</dd></div>
+        <div><dt>Order</dt><dd>{receipt.order}</dd></div>
+      </dl>
+      <p className="score">
+        Your AI won <strong>{receipt.score}%</strong> of the room the seller had to give.
+      </p>
+    </section>
+  );
+}
+
+const OUTCOME = { accepted: 'Accepted', countered: 'Countered', lowball: 'Too low, round lost' };
+
+export function Ledger({ negotiation, trades }: { negotiation: Negotiation; trades: Trade[] }) {
+  const nameOf = (id: string) => trades.find((trade) => trade.id === id)?.name ?? id;
+  return (
+    <div className="ledger">
+      <table>
+        <caption>Offers so far</caption>
+        <thead>
+          <tr><th scope="col">Offer</th><th scope="col">Seller asks</th><th scope="col">Answer</th></tr>
+        </thead>
+        <tbody>
+          {negotiation.rounds.map((round, index) => {
+            const before = negotiation.rounds[index - 1]?.trades ?? [];
+            const added = round.trades.filter((trade) => !before.includes(trade));
+            return (
+              <tr key={index}>
+                <td>
+                  ${round.offer}
+                  {added.length > 0 && <small>With: {added.map(nameOf).join(', ')}</small>}
+                </td>
+                <td>${round.asking}</td>
+                <td>{OUTCOME[round.status]}<small>{round.says}</small></td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+interface TableProps {
+  brief: Brief;
+  negotiation: Negotiation;
+  trades: Trade[];
+  columns: number;
+}
+
+export function HaggleTable({ brief, negotiation, trades, columns }: TableProps) {
+  return (
+    <>
+      <PriceChart negotiation={negotiation} limit={brief.limit} columns={columns} />
+      {negotiation.rounds.length > 0 && <Ledger negotiation={negotiation} trades={trades} />}
+      {negotiation.heldBack.length > 0 && (
+        <p className="held" role="status">
+          This page stopped {negotiation.heldBack.length === 1 ? 'one move' : `${negotiation.heldBack.length} moves`} that
+          broke your limits. The shop never saw {negotiation.heldBack.length === 1 ? 'it' : 'them'}.
+        </p>
+      )}
+    </>
+  );
+}
