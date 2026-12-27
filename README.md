@@ -15,7 +15,8 @@ The screenshot comes from the browser tests, where a script plays the AI.
 1. You pick an item and a seller, set the most you will pay, and choose what you would give up, such as fast delivery.
 2. Your AI opens a haggle and makes up to three offers. The seller counters, accepts, or refuses to move.
 3. The page asks you before anything is bought.
-4. The receipt reveals the seller's secret lowest price, and how much of the possible discount your AI won.
+4. The receipt reveals the seller's secret lowest price, and how much of the possible discount your AI won. You
+   can share it as a picture.
 
 You can also bargain by hand, with no AI account, and see whether your AI does better. The page keeps the
 score of each deal in your browser and ranks you beside every AI model you tried.

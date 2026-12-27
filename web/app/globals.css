@@ -168,6 +168,7 @@ td small { display: block; color: var(--muted); font-size: 0.875rem; }
 .receipt dt { color: var(--muted); }
 .receipt dd { font-variant-numeric: tabular-nums; text-align: right; }
 .score { font-size: 1.125rem; }
+.share { margin-top: 1.25rem; }
 
 .voice { display: grid; gap: 0.5rem; max-width: 62ch; }
 .voice h3 { font-size: 1.125rem; }
