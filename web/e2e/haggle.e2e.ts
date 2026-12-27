@@ -151,6 +151,14 @@ test('a receipt is saved as a picture where the device cannot share files', asyn
   const bytes = await readFile(info.outputPath('shared.png'));
   // The width and the height stand at fixed places in a PNG.
   expect([bytes.readUInt32BE(16), bytes.readUInt32BE(20)]).toEqual([1200, 630]);
+
+  // A font that does not load changes the look of the picture and does not prevent it.
+  await page.evaluate(() => {
+    document.fonts.load = () => Promise.reject(new DOMException('No font', 'NetworkError'));
+  });
+  const again = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Share as a picture' }).click();
+  await again;
 });
 
 test('a haggle by hand says so when the seller cannot be reached', async ({ page }) => {
