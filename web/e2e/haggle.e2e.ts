@@ -55,6 +55,17 @@ test('the AI bargains, the buyer confirms, and the shop never receives the limit
   await expect(page.getByLabel('The most you will pay')).toBeVisible();
 });
 
+test('the seller the buyer picked is the one who answers', async ({ page }) => {
+  await playWallet(page, 'fair');
+  const sent = recordShop(page);
+  await page.goto('/');
+  await page.getByLabel('The stonewall').check();
+  await page.getByLabel('The most you will pay').fill('400');
+  await page.getByRole('button', { name: 'Send my AI to bargain' }).click();
+  await expect(page.getByText('I can move a little. Only a little.').first()).toBeVisible();
+  expect(sent.some((body) => body.includes('"seller":"stubborn"'))).toBe(true);
+});
+
 test('walking away buys nothing', async ({ page }) => {
   await playWallet(page, 'fair');
   const sent = recordShop(page);

@@ -13,7 +13,8 @@ import { readNegotiation } from '../lib/negotiation.ts';
 import { BriefForm } from './BriefForm.tsx';
 import { HaggleTable, PurchaseCard, ReceiptCard } from './Table.tsx';
 
-const BRIEF_KEY = 'haggle-brief';
+// The number changes with the shape of a brief, so a tab never reads one an older page kept.
+const BRIEF_KEY = 'haggle-brief-2';
 const GUARDS = { scope: 'Bargaining for the items of this shop' };
 
 function keptBrief(): Brief | null {
@@ -83,7 +84,7 @@ function Bargain({ catalog }: { catalog: Catalog }) {
     <div className="haggle">
       <div className="haggle-head">
         <h2>{brief.item.name}</h2>
-        <p>Listed at ${brief.item.list_price}. Your limit is ${brief.limit}.</p>
+        <p>{brief.seller.name} lists it at ${brief.item.list_price}. Your limit is ${brief.limit}.</p>
       </div>
       {receipt && <ReceiptCard receipt={receipt} />}
       {waiting && (

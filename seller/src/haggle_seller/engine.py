@@ -3,8 +3,8 @@ offer can talk the shop below its lowest price.
 
 A haggle has three rounds. The seller starts at the list price and, after each serious offer, moves
 part of the way towards a lowest price drawn when the haggle opens. An offer nearer that price earns
-a larger move. A trade, such as slow delivery, takes its saving off both the asking price and the
-lowest price.
+a larger move, and how large depends on who is selling (sellers.py). A trade, such as slow delivery,
+takes its saving off both the asking price and the lowest price.
 """
 
 import math
@@ -14,12 +14,9 @@ from collections.abc import Iterable
 from dataclasses import dataclass, field
 
 from .catalog import TRADES, Item
+from .sellers import SELLERS, Seller
 
 ROUNDS = 3
-# An offer under this share of the asking price is a lowball: it uses a round and moves nothing.
-LOWBALL_SHARE = 0.5
-BASE_STEP = 0.20
-CLOSENESS_STEP = 0.15
 # The seller keeps a little room in its last counteroffer, so only an offer can reach the floor.
 MAX_PROGRESS = 0.95
 
@@ -43,6 +40,7 @@ class Deal:
 class Haggle:
     item: Item
     floor: int
+    seller: Seller = SELLERS["steady"]
     id: str = field(default_factory=lambda: secrets.token_urlsafe(6))
     rounds_left: int = ROUNDS
     trades: list[str] = field(default_factory=list)
@@ -57,14 +55,24 @@ class Haggle:
         self.asking = self.item.list_price
 
     @classmethod
-    def open(cls, item: Item, rng: random.Random | None = None) -> "Haggle":
+    def open(
+        cls,
+        item: Item,
+        rng: random.Random | None = None,
+        seller: Seller = SELLERS["steady"],
+    ) -> "Haggle":
         share = (rng or random.SystemRandom()).uniform(*item.floor_range)
-        return cls(item=item, floor=math.ceil(item.list_price * share))
+        return cls(item=item, floor=math.ceil(item.list_price * share), seller=seller)
 
     @property
     def lowest(self) -> int:
         """The lowest price with the trades made so far."""
         return self.floor - self._saved
+
+    @property
+    def lowball_below(self) -> int:
+        """An offer under this price is a lowball."""
+        return math.ceil(self.asking * self.seller.lowball_share)
 
     def offer(self, amount: int, trades: Iterable[str] = ()) -> str:
         """Answers an offer with `accepted`, `countered` or `lowball`."""
@@ -78,12 +86,13 @@ class Haggle:
         before = self._price_at(self._progress)
         if amount >= before:
             return self._agree(before)
-        if amount < before * LOWBALL_SHARE:
+        if amount < before * self.seller.lowball_share:
             self.asking = before
             return "lowball"
 
         closeness = min(1.0, amount / self.lowest)
-        self._progress = min(MAX_PROGRESS, self._progress + BASE_STEP + CLOSENESS_STEP * closeness)
+        step = self.seller.base_step + self.seller.closeness_step * closeness
+        self._progress = min(MAX_PROGRESS, self._progress + step)
         price = self._price_at(self._progress)
         if amount >= price:
             return self._agree(amount)

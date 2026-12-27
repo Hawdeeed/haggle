@@ -1,6 +1,6 @@
 'use client';
 
-// The buyer's brief: the item, the most they pay, and what they are ready to give up.
+// The buyer's brief: the item, who sells it, the most they pay, and what they are ready to give up.
 
 import { useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
@@ -20,6 +20,7 @@ const startingLimit = (item: Item) => Math.round((item.list_price * 0.76) / 5) *
 
 export function BriefForm({ catalog, onSend, connect }: BriefFormProps) {
   const [item, setItem] = useState(catalog.items[0]!);
+  const [seller, setSeller] = useState(catalog.sellers[0]!);
   const [limit, setLimit] = useState(String(startingLimit(item)));
   const [trades, setTrades] = useState<string[]>([]);
   const amount = Number(limit);
@@ -32,7 +33,7 @@ export function BriefForm({ catalog, onSend, connect }: BriefFormProps) {
   const submit = (event: FormEvent) => {
     event.preventDefault();
     if (valid) {
-      onSend?.({ item, limit: amount, trades });
+      onSend?.({ item, seller, limit: amount, trades });
     }
   };
 
@@ -47,6 +48,17 @@ export function BriefForm({ catalog, onSend, connect }: BriefFormProps) {
             <span className="item-name">{option.name}</span>
             <span className="item-blurb">{option.blurb}</span>
             <span className="item-price">${option.list_price}</span>
+          </label>
+        ))}
+      </fieldset>
+
+      <fieldset className="sellers">
+        <legend>Who are you up against?</legend>
+        {catalog.sellers.map((option) => (
+          <label key={option.id} className="seller-choice">
+            <input type="radio" name="seller" checked={option.id === seller.id} onChange={() => setSeller(option)} />
+            <span className="item-name">{option.name}</span>
+            <span className="item-blurb">{option.blurb}</span>
           </label>
         ))}
       </fieldset>

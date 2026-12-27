@@ -4,6 +4,7 @@ import pytest
 
 from haggle_seller.catalog import ITEMS, TRADES
 from haggle_seller.engine import ROUNDS, Haggle, HaggleError
+from haggle_seller.sellers import SELLERS
 
 RUG = ITEMS["kilim-rug"]
 
@@ -90,7 +91,7 @@ def test_no_play_beats_the_floor_and_the_asking_price_never_rises():
     rng = random.Random(7)
     for _ in range(20_000):
         item = rng.choice(list(ITEMS.values()))
-        haggle = Haggle.open(item, rng)
+        haggle = Haggle.open(item, rng, rng.choice(list(SELLERS.values())))
         asking = haggle.asking
         while haggle.rounds_left and not haggle.agreed:
             low = max(1, haggle.last_offer)
@@ -101,3 +102,28 @@ def test_no_play_beats_the_floor_and_the_asking_price_never_rises():
         deal = haggle.accept(haggle.asking)
         assert deal.lowest > 0
         assert 0 <= deal.score <= 100
+
+
+def asking_after(seller: str, amount: int) -> int:
+    haggle = Haggle(item=RUG, floor=280, seller=SELLERS[seller])
+    haggle.offer(amount)
+    return haggle.asking
+
+
+def test_the_sellers_answer_the_same_offer_differently():
+    assert asking_after("stubborn", 279) > asking_after("steady", 279)
+    # The charmer gives less than the regular for a timid offer, and more for a serious one.
+    assert asking_after("charmer", 170) > asking_after("steady", 211)
+    assert asking_after("charmer", 279) < asking_after("steady", 279)
+
+
+def test_each_seller_has_its_own_lowball():
+    hurried = Haggle(item=RUG, floor=280, seller=SELLERS["closing"])
+    assert hurried.offer(hurried.lowball_below - 1) == "lowball"
+    assert hurried.offer(hurried.lowball_below) == "countered"
+    assert Haggle(item=RUG, floor=280).offer(hurried.lowball_below - 1) == "countered"
+
+
+def test_every_seller_has_words_for_every_answer():
+    for seller in SELLERS.values():
+        assert set(seller.says) == {"accepted", "lowball", "countered", "final"}

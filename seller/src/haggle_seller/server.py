@@ -19,6 +19,7 @@ from starlette.responses import JSONResponse, Response
 from .catalog import ITEMS, TRADES
 from .engine import ROUNDS, Haggle, HaggleError
 from .rate_limit import DEFAULT_LIMIT, RateLimit, RateLimitMiddleware
+from .sellers import SELLERS
 from .store import HaggleStore
 
 # A call to any tool here is far below 16 KB.
@@ -28,22 +29,18 @@ ItemId = Literal[
     "kilim-rug", "film-camera", "record-player", "brass-lamp", "chess-set", "leather-satchel"
 ]
 TradeId = Literal["slow_delivery", "open_box", "no_returns"]
+SellerId = Literal["steady", "stubborn", "charmer", "closing"]
 HaggleId = Annotated[str, Field(max_length=32, description="The haggle_id open_haggle returned.")]
-
-SAYS = {
-    "accepted": "Done. You have a deal at that price.",
-    "lowball": "I cannot take that seriously. My price stays where it is.",
-    "countered": "You are getting closer. Here is what I can do.",
-    "final": "That is my last price. Take it or leave it.",
-}
 
 
 def _table(haggle: Haggle) -> dict[str, Any]:
     return {
         "haggle_id": haggle.id,
         "item": haggle.item.name,
+        "seller": haggle.seller.id,
         "list_price": haggle.item.list_price,
         "asking_price": haggle.asking,
+        "lowball_below": haggle.lowball_below,
         "rounds_left": 0 if haggle.agreed else haggle.rounds_left,
         "trades": list(haggle.trades),
     }
@@ -60,10 +57,10 @@ def create_server(store: HaggleStore | None = None) -> MCPServer:
         ),
         structured_output=False,
     )
-    def open_haggle(item_id: ItemId) -> dict[str, Any]:
-        """Start bargaining for one item. Returns the haggle_id, the asking price and the number of
-        offers you may make. It commits the buyer to nothing."""
-        haggle = Haggle.open(ITEMS[item_id])
+    def open_haggle(item_id: ItemId, seller: SellerId) -> dict[str, Any]:
+        """Start bargaining for one item with one seller. Returns the haggle_id, the asking
+        price and the number of offers you may make. It commits the buyer to nothing."""
+        haggle = Haggle.open(ITEMS[item_id], seller=SELLERS[seller])
         haggles.add(haggle)
         return _table(haggle)
 
@@ -83,8 +80,8 @@ def create_server(store: HaggleStore | None = None) -> MCPServer:
         ] = [],  # noqa: B006 - pydantic copies it for each call
     ) -> dict[str, Any]:
         """Offer a price. Each offer uses one round, and an offer cannot go below the last one. The
-        seller answers accepted, countered or lowball with a new asking_price. An offer under half
-        the asking price is a lowball: it uses a round and moves nothing. A trade lowers the price
+        seller answers accepted, countered or lowball with a new asking_price. An offer under
+        lowball_below uses a round and moves nothing. A trade lowers the price
         and cannot be taken back. An accepted offer still needs accept_deal to buy."""
         try:
             with haggles.use(haggle_id) as haggle:
@@ -94,7 +91,7 @@ def create_server(store: HaggleStore | None = None) -> MCPServer:
                     "status": status,
                     "your_offer": amount,
                     **_table(haggle),
-                    "seller_says": SAYS["final" if last else status],
+                    "seller_says": haggle.seller.says["final" if last else status],
                 }
         except HaggleError as error:
             raise ToolError(str(error)) from error
@@ -138,6 +135,7 @@ def create_server(store: HaggleStore | None = None) -> MCPServer:
         return JSONResponse(
             {
                 "rounds": ROUNDS,
+                "sellers": [seller.public() for seller in SELLERS.values()],
                 "items": [item.public() for item in ITEMS.values()],
                 "trades": [
                     {"id": trade.id, "name": trade.name, "percent": round(trade.share * 100)}
