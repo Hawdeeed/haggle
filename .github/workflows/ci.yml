@@ -22,6 +22,23 @@ jobs:
       - run: uv run ruff format --check .
       - run: uv run pytest -q
 
+  seller-image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: docker build -t haggle-seller seller
+      - run: docker run -d --name seller -p 8000:8000 -e HAGGLE_HOSTS=localhost:8000 haggle-seller
+      - run: curl --fail --silent --retry 20 --retry-delay 1 --retry-all-errors http://localhost:8000/healthz
+      - name: Open a haggle in the container
+        run: |
+          curl --fail --silent http://localhost:8000/mcp \
+            -H 'content-type: application/json' -H 'accept: application/json, text/event-stream' \
+            -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"open_haggle","arguments":{"item_id":"kilim-rug","seller":"steady"}}}' \
+            | tee answer.json
+          grep -q haggle_id answer.json
+      - if: failure()
+        run: docker logs seller
+
   web:
     runs-on: ubuntu-latest
     defaults:

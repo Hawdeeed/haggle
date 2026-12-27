@@ -84,6 +84,8 @@ Connect an AI account through [AI Wallet](https://tensorpass.app/wallet) to send
 | `HAGGLE_HOSTS` | seller: the `Host` values it answers | `127.0.0.1:8000,localhost:8000` |
 | `HAGGLE_ORIGINS` | seller: the page origins it answers | `http://localhost:3000,http://127.0.0.1:3000` |
 
+To put it on a public address, follow [the deployment guide](docs/deploy.md).
+
 ## Test it
 
 ```bash
