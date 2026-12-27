@@ -11,6 +11,8 @@ interface BriefFormProps {
   catalog: Catalog;
   // Sends the brief, or null while no AI can answer it.
   onSend: ((brief: Brief) => void) | null;
+  // Starts a haggle the buyer plays without an AI.
+  onByHand: (brief: Brief) => void;
   // Shown in place of the button while no AI can answer.
   connect: ReactNode;
 }
@@ -18,13 +20,15 @@ interface BriefFormProps {
 // A limit to start from: the buyer hopes for about a quarter off.
 const startingLimit = (item: Item) => Math.round((item.list_price * 0.76) / 5) * 5;
 
-export function BriefForm({ catalog, onSend, connect }: BriefFormProps) {
+export function BriefForm({ catalog, onSend, onByHand, connect }: BriefFormProps) {
   const [item, setItem] = useState(catalog.items[0]!);
   const [seller, setSeller] = useState(catalog.sellers[0]!);
   const [limit, setLimit] = useState(String(startingLimit(item)));
   const [trades, setTrades] = useState<string[]>([]);
   const amount = Number(limit);
   const valid = Number.isInteger(amount) && amount > 0 && amount <= item.list_price;
+
+  const brief = { item, seller, limit: amount, trades };
 
   const choose = (next: Item) => {
     setItem(next);
@@ -33,7 +37,7 @@ export function BriefForm({ catalog, onSend, connect }: BriefFormProps) {
   const submit = (event: FormEvent) => {
     event.preventDefault();
     if (valid) {
-      onSend?.({ item, seller, limit: amount, trades });
+      onSend?.(brief);
     }
   };
 
@@ -75,7 +79,7 @@ export function BriefForm({ catalog, onSend, connect }: BriefFormProps) {
           </div>
           <p id="limit-help" className={valid ? 'help' : 'help help-error'}>
             {valid
-              ? 'Your AI knows this number. The shop never receives it, and this page stops any offer above it.'
+              ? 'Only your AI sees this number. The shop never receives it, and this page stops any offer above it.'
               : `Enter whole dollars, from $1 to the list price of $${item.list_price}.`}
           </p>
         </div>
@@ -95,6 +99,9 @@ export function BriefForm({ catalog, onSend, connect }: BriefFormProps) {
         </fieldset>
         <div className="send">
           {onSend ? <button type="submit" className="primary" disabled={!valid}>Send my AI to bargain</button> : connect}
+          <button type="button" className="secondary" disabled={!valid} onClick={() => onByHand(brief)}>
+            Bargain myself
+          </button>
         </div>
       </div>
     </form>

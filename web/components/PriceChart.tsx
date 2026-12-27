@@ -4,7 +4,7 @@
 // line is the buyer's limit, which only this page knows. The ledger under it holds the same numbers as a table.
 
 import { useEffect, useRef, useState } from 'react';
-import type { Negotiation } from '../lib/negotiation.ts';
+import type { Negotiation, Player } from '../lib/negotiation.ts';
 import { priceScale } from '../lib/priceScale.ts';
 
 const PLOT = { height: 280, left: 44, right: 56, top: 20, bottom: 32 };
@@ -28,10 +28,12 @@ interface PriceChartProps {
   negotiation: Negotiation;
   limit: number;
   columns: number;
+  player: Player;
 }
 
-export function PriceChart({ negotiation, limit, columns }: PriceChartProps) {
+export function PriceChart({ negotiation, limit, columns, player }: PriceChartProps) {
   const [active, setActive] = useState<number | null>(null);
+  const offering = player === 'ai' ? 'Your AI offers' : 'You offer';
   const { ref, width } = useWidth();
   const frame = { ...PLOT, width };
   const { rounds } = negotiation;
@@ -55,7 +57,7 @@ export function PriceChart({ negotiation, limit, columns }: PriceChartProps) {
     <figure className="chart">
       <figcaption>
         <span className="key key-seller">Seller asks</span>
-        <span className="key key-buyer">Your AI offers</span>
+        <span className="key key-buyer">{offering}</span>
         <span className="key key-limit">Your limit, ${limit}. The seller never sees it.</span>
       </figcaption>
       <div className="plot" ref={ref}>
@@ -97,7 +99,7 @@ export function PriceChart({ negotiation, limit, columns }: PriceChartProps) {
           <div className="tooltip" style={{ left: `${(x(active) / width) * 100}%` }}>
             <strong>{active === 0 ? 'Opening' : `Offer ${active}`}</strong>
             <span>Seller asks ${asking[active]}</span>
-            {active > 0 && <span>Your AI offers ${offers[active - 1]}</span>}
+            {active > 0 && <span>{offering} ${offers[active - 1]}</span>}
           </div>
         )}
       </div>

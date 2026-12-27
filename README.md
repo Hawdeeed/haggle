@@ -17,6 +17,8 @@ The screenshot comes from the browser tests, where a script plays the AI.
 3. The page asks you before anything is bought.
 4. The receipt reveals the seller's secret lowest price, and how much of the possible discount your AI won.
 
+You can also bargain by hand, with no AI account, and see whether your AI does better.
+
 It is a demo: nothing is charged or shipped.
 
 ```mermaid
@@ -65,7 +67,8 @@ npm ci
 npm run dev                         # http://localhost:3000
 ```
 
-Connect an AI account through [AI Wallet](https://tensorpass.app/wallet) to start a haggle. Copy `web/.env.example` to
+Connect an AI account through [AI Wallet](https://tensorpass.app/wallet) to send your AI, or choose
+**Bargain myself** to play without one. Copy `web/.env.example` to
 `web/.env.local` to add a TensorPass site key.
 
 | Variable | Used by | Default |

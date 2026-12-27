@@ -11,7 +11,9 @@ import type { Brief, Catalog } from '../lib/brief.ts';
 import { BuyerGuard } from '../lib/buyerGuard.ts';
 import { readNegotiation } from '../lib/negotiation.ts';
 import { BriefForm } from './BriefForm.tsx';
+import { HandTable } from './HandTable.tsx';
 import { HaggleTable, PurchaseCard, ReceiptCard } from './Table.tsx';
+import { useHandHaggle } from './useHandHaggle.ts';
 
 // The number changes with the shape of a brief, so a tab never reads one an older page kept.
 const BRIEF_KEY = 'haggle-brief-2';
@@ -42,6 +44,7 @@ function Bargain({ catalog }: { catalog: Catalog }) {
   const approval = useMemo(() => guard.approval(), [guard]);
   const chat = useAiChat({ system: SYSTEM, tools: guard, approval, guards: GUARDS });
   const [brief, setBrief] = useState<Brief | null>(null);
+  const hand = useHandHaggle();
   const activities = chat.turns.flatMap((turn) => turn.tools);
   const negotiation = readNegotiation(activities);
 
@@ -66,12 +69,16 @@ function Bargain({ catalog }: { catalog: Catalog }) {
     change(null);
   };
 
+  if (hand.brief) {
+    return <HandTable hand={hand} brief={hand.brief} catalog={catalog} />;
+  }
   if (!brief || chat.turns.length === 0) {
     return (
       <BriefForm
         catalog={catalog}
         onSend={chat.answering ? start : null}
-        connect={<><ConnectButton /><p className="help">Bargaining needs your own AI account. The shop has none.</p></>}
+        onByHand={hand.start}
+        connect={<><ConnectButton /><p className="help">Your AI bargains on your own account. The shop has none.</p></>}
       />
     );
   }
@@ -86,14 +93,16 @@ function Bargain({ catalog }: { catalog: Catalog }) {
         <h2>{brief.item.name}</h2>
         <p>{brief.seller.name} lists it at ${brief.item.list_price}. Your limit is ${brief.limit}.</p>
       </div>
-      {receipt && <ReceiptCard receipt={receipt} />}
+      {receipt && <ReceiptCard receipt={receipt} player="ai" />}
       {waiting && (
         <PurchaseCard
           key={waiting.call.id} activity={waiting} item={brief.item.name}
           given={negotiation.rounds.at(-1)?.trades ?? []} trades={catalog.trades}
         />
       )}
-      <HaggleTable brief={brief} negotiation={negotiation} trades={catalog.trades} columns={catalog.rounds + 1} />
+      <HaggleTable
+        brief={brief} negotiation={negotiation} trades={catalog.trades} columns={catalog.rounds + 1} player="ai"
+      />
       <section className="voice" aria-live="polite" aria-busy={chat.busy}>
         <h3>Your AI</h3>
         {chat.turns.map((turn, index) => turn.answer && <p key={index}>{turn.answer}</p>)}

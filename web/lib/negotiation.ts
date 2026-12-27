@@ -28,10 +28,16 @@ export interface Receipt {
   score: number;
 }
 
+// Whose offers they are: the buyer's AI, or the buyer.
+export type Player = 'ai' | 'you';
+
 export interface Negotiation {
+  haggleId: string | null;
   listPrice: number | null;
   asking: number | null;
   roundsLeft: number | null;
+  // An offer under this price uses a round and moves nothing.
+  lowballBelow: number | null;
   rounds: Round[];
   // The calls the buyer's guard stopped.
   heldBack: string[];
@@ -52,9 +58,15 @@ function parse(result: string | null): Json | null {
   }
 }
 
+// Whether a finished call got no answer the page can read.
+export function failed({ result }: Activity): boolean {
+  return parse(result) === null;
+}
+
 export function readNegotiation(activities: Activity[]): Negotiation {
   const state: Negotiation = {
-    listPrice: null, asking: null, roundsLeft: null, rounds: [], heldBack: [], receipt: null,
+    haggleId: null, listPrice: null, asking: null, roundsLeft: null, lowballBelow: null, rounds: [], heldBack: [],
+    receipt: null,
   };
   for (const { call, result } of activities) {
     if (result?.includes(HELD_BACK)) {
@@ -76,6 +88,8 @@ export function readNegotiation(activities: Activity[]): Negotiation {
       };
       continue;
     }
+    state.haggleId = String(data.haggle_id);
+    state.lowballBelow = Number(data.lowball_below);
     state.listPrice = Number(data.list_price);
     state.asking = Number(data.asking_price);
     state.roundsLeft = Number(data.rounds_left);
