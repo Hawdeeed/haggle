@@ -5,15 +5,17 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { AiConnect, McpToolSource } from '@tensorpass/aiconnect';
-import { AiConnectProvider, ConnectButton, useAiChat } from '@tensorpass/aiconnect-react';
+import { AiConnectProvider, ConnectButton, useAiChat, useAiConnect } from '@tensorpass/aiconnect-react';
 import { askFor, SYSTEM } from '../lib/brief.ts';
 import type { Brief, Catalog } from '../lib/brief.ts';
 import { BuyerGuard } from '../lib/buyerGuard.ts';
 import { readNegotiation } from '../lib/negotiation.ts';
 import { BriefForm } from './BriefForm.tsx';
 import { HandTable } from './HandTable.tsx';
+import { Scoreboard } from './Scoreboard.tsx';
 import { HaggleTable, PurchaseCard, ReceiptCard } from './Table.tsx';
 import { useHandHaggle } from './useHandHaggle.ts';
+import { useScores } from './useScores.ts';
 
 // The number changes with the shape of a brief, so a tab never reads one an older page kept.
 const BRIEF_KEY = 'haggle-brief-2';
@@ -47,6 +49,23 @@ function Bargain({ catalog }: { catalog: Catalog }) {
   const hand = useHandHaggle();
   const activities = chat.turns.flatMap((turn) => turn.tools);
   const negotiation = readNegotiation(activities);
+  const { scores, add, clear } = useScores();
+  const { state } = useAiConnect();
+  const aiName = state.status === 'connected' ? `${state.providerName}, ${state.session.model}` : 'Your AI';
+
+  // Each receipt enters the scores once: the order number tells a deal already counted.
+  const closed = hand.brief ? hand.negotiation.receipt : negotiation.receipt;
+  const played = hand.brief ?? brief;
+  const player = hand.brief ? 'You' : aiName;
+  const order = closed?.order;
+  useEffect(() => {
+    if (closed && played) {
+      const { price, score } = closed;
+      add({ order: closed.order, player, item: closed.item, seller: played.seller.name, price, score });
+    }
+    // The order stands for the whole receipt, which is read anew at every render.
+  }, [order]);
+  const scoreboard = <Scoreboard scores={scores} onClear={clear} />;
 
   useEffect(() => {
     const kept = keptBrief();
@@ -70,16 +89,29 @@ function Bargain({ catalog }: { catalog: Catalog }) {
   };
 
   if (hand.brief) {
-    return <HandTable hand={hand} brief={hand.brief} catalog={catalog} />;
+    return (
+      <>
+        <HandTable hand={hand} brief={hand.brief} catalog={catalog} />
+        {hand.negotiation.receipt && scoreboard}
+      </>
+    );
   }
   if (!brief || chat.turns.length === 0) {
     return (
-      <BriefForm
-        catalog={catalog}
-        onSend={chat.answering ? start : null}
-        onByHand={hand.start}
-        connect={<><ConnectButton /><p className="help">Your AI bargains on your own account. The shop has none.</p></>}
-      />
+      <>
+        <BriefForm
+          catalog={catalog}
+          onSend={chat.answering ? start : null}
+          onByHand={hand.start}
+          connect={(
+            <>
+              <ConnectButton />
+              <p className="help">Your AI bargains on your own account. The shop has none.</p>
+            </>
+          )}
+        />
+        {scoreboard}
+      </>
     );
   }
 
@@ -124,6 +156,7 @@ function Bargain({ catalog }: { catalog: Catalog }) {
             </>
           )}
       </div>
+      {receipt && scoreboard}
     </div>
   );
 }
