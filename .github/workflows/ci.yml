@@ -59,3 +59,9 @@ jobs:
         working-directory: seller
       - run: npx playwright install --with-deps chromium-headless-shell
       - run: npm run e2e
+      - if: failure()
+        uses: actions/upload-artifact@v5
+        with:
+          name: browser-tests
+          path: web/test-results
+          retention-days: 7

@@ -16,8 +16,12 @@ interface ShareReceiptProps {
 async function picture({ receipt, player, seller }: ShareReceiptProps): Promise<File> {
   const canvas = Object.assign(document.createElement('canvas'), SIZE);
   const display = getComputedStyle(document.documentElement).getPropertyValue('--display') || 'sans-serif';
-  // A canvas draws with a fallback font until the page's own has loaded.
-  await document.fonts.load(`700 84px ${display}`);
+  // A canvas draws with a fallback font until the page's own has loaded. Only the first family is loaded: the next is
+  // a stand-in made from the device's Arial, and loading it fails where there is none. A picture in another font is
+  // better than no picture.
+  await document.fonts.load(`700 84px ${display.split(',')[0]}`).catch((error: unknown) => {
+    console.warn('The receipt uses a fallback font', error);
+  });
   drawReceipt(canvas.getContext('2d')!, receiptWords(receipt, player, seller), receipt.score, display);
   const blob = await new Promise<Blob | null>((resolve) => { canvas.toBlob(resolve, 'image/png'); });
   if (!blob) {
