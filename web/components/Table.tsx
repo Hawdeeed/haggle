@@ -6,7 +6,7 @@
 import { useEffect, useRef } from 'react';
 import type { ToolActivity } from '@tensorpass/aiconnect-react';
 import type { Brief, Trade } from '../lib/brief.ts';
-import type { Negotiation, Receipt } from '../lib/negotiation.ts';
+import type { Negotiation, Player, Receipt } from '../lib/negotiation.ts';
 import { PriceChart } from './PriceChart.tsx';
 
 const namesOf = (ids: string[], trades: Trade[]) => ids
@@ -37,7 +37,7 @@ export function PurchaseCard({ activity, item, given, trades }: PurchaseCardProp
   );
 }
 
-export function ReceiptCard({ receipt }: { receipt: Receipt }) {
+export function ReceiptCard({ receipt, player }: { receipt: Receipt; player: Player }) {
   return (
     <section className="receipt" aria-labelledby="receipt-title">
       <h2 id="receipt-title">Sold for ${receipt.price}</h2>
@@ -49,7 +49,7 @@ export function ReceiptCard({ receipt }: { receipt: Receipt }) {
         <div><dt>Order</dt><dd>{receipt.order}</dd></div>
       </dl>
       <p className="score">
-        Your AI won <strong>{receipt.score}%</strong> of the room the seller had to give.
+        {player === 'ai' ? 'Your AI' : 'You'} won <strong>{receipt.score}%</strong> of the room the seller had to give.
       </p>
     </section>
   );
@@ -91,13 +91,14 @@ interface TableProps {
   negotiation: Negotiation;
   trades: Trade[];
   columns: number;
+  player: Player;
 }
 
-export function HaggleTable({ brief, negotiation, trades, columns }: TableProps) {
+export function HaggleTable({ brief, negotiation, trades, columns, player }: TableProps) {
   return (
     <>
       {negotiation.listPrice !== null && (
-        <PriceChart negotiation={negotiation} limit={brief.limit} columns={columns} />
+        <PriceChart negotiation={negotiation} limit={brief.limit} columns={columns} player={player} />
       )}
       {negotiation.rounds.length > 0 && <Ledger negotiation={negotiation} trades={trades} />}
       {negotiation.heldBack.length > 0 && (

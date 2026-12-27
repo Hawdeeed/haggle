@@ -87,9 +87,11 @@ legend, .term-title { padding: 0; margin-bottom: 0.75rem; font-weight: 600; }
 .help-error { color: var(--seller); }
 .trades label { display: flex; gap: 0.625rem; align-items: center; min-height: 2.25rem; }
 .trades input { width: 1.125rem; height: 1.125rem; accent-color: var(--ink); }
-.send { align-self: end; }
+.send { display: grid; gap: 0.75rem; justify-items: start; align-self: end; }
+.offer { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 1.5rem 2rem; align-items: start; }
+.offer .send { align-self: center; }
 
-button.primary, .choices button {
+button.primary, button.secondary, .choices button {
   min-height: 2.75rem;
   padding: 0.5rem 1.25rem;
   border: 1px solid var(--action);
@@ -101,7 +103,7 @@ button.primary, .choices button {
   cursor: pointer;
 }
 button.primary { background: var(--action); color: var(--action-ink); }
-button.primary:disabled { opacity: 0.45; cursor: not-allowed; }
+button:is(.primary, .secondary):disabled, .choices button:disabled { opacity: 0.45; cursor: not-allowed; }
 button:focus-visible, input[type='checkbox']:focus-visible { outline: 3px solid var(--buyer); outline-offset: 2px; }
 .choices { display: flex; flex-wrap: wrap; gap: 0.75rem; }
 
@@ -163,6 +165,8 @@ td small { display: block; color: var(--muted); font-size: 0.875rem; }
 
 .voice { display: grid; gap: 0.5rem; max-width: 62ch; }
 .voice h3 { font-size: 1.125rem; }
+
+.voice .says { font-size: 1.25rem; }
 .voice p { white-space: pre-line; }
 .voice .working { color: var(--muted); }
 .held, .notice { padding: 0.875rem 1rem; border: 1px solid var(--line); border-radius: 6px; background: var(--raised); }

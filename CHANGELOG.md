@@ -8,4 +8,5 @@
 - Seller: a rate limit for each visitor, whose address the web app passes on with a shared key.
 - Web: a guard that keeps offers, purchases and trades within the buyer's limits, in the browser.
 - Web: the stall, a live price chart, the purchase card and a receipt with a score.
+- Web: bargain by hand, with no AI account, against the same sellers.
 - Tests: whole haggles in a browser, with an honest AI and a rogue one.

@@ -86,6 +86,45 @@ test('an AI that breaks the limits is stopped before the shop hears of it', asyn
   expect(sent.some((body) => /"make_offer"|"accept_deal"/.test(body))).toBe(false);
 });
 
+test('a buyer without an AI bargains by hand, under the same limit', async ({ page }, info) => {
+  const sent = recordShop(page);
+  await page.goto('/');
+  await page.getByLabel('The most you will pay').fill('397');
+  await page.getByLabel('Delivery in three weeks').check();
+  await page.getByRole('button', { name: 'Bargain myself' }).click();
+  const offer = page.getByLabel('Your offer');
+  const make = page.getByRole('button', { name: 'Make the offer' });
+  await expect(page.getByText('3 offers left. One under $210 is wasted.')).toBeVisible();
+  await offer.fill('398');
+  await expect(page.getByText('Enter whole dollars, from $1 to $397.')).toBeVisible();
+  await expect(make).toBeDisabled();
+
+  await offer.fill('230');
+  await make.click();
+  await expect(page.getByText(/^2 offers left/)).toBeVisible();
+  await offer.fill('229');
+  await expect(page.getByText(/^Enter whole dollars, from \$230 to/)).toBeVisible();
+  await offer.fill('240');
+  await page.getByLabel('Delivery in three weeks').check();
+  await make.click();
+  await expect(page.getByText('With: Delivery in three weeks')).toBeVisible();
+  await expect(page.getByText('1 offer left. Offer at least $240.')).toBeVisible();
+  await page.screenshot({ path: info.outputPath('by-hand.png'), fullPage: true });
+  await page.getByRole('button', { name: /^Buy it for \$\d+$/ }).click();
+  await expect(page.getByRole('heading', { name: /^Sold for \$\d+$/ })).toBeVisible();
+  await expect(page.getByText(/^You won \d+%/)).toBeVisible();
+  expect(sent.join('\n')).not.toContain('397');
+});
+
+test('a haggle by hand says so when the seller cannot be reached', async ({ page }) => {
+  await page.goto('/');
+  await page.route('**/api/mcp', (route) => route.abort());
+  await page.getByRole('button', { name: 'Bargain myself' }).click();
+  await expect(page.getByText('The seller did not take that.')).toBeVisible();
+  await page.getByRole('button', { name: 'Start another haggle' }).click();
+  await expect(page.getByRole('button', { name: 'Bargain myself' })).toBeVisible();
+});
+
 test('without an AI the page offers to connect one', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('button', { name: 'Connect your AI' })).toBeVisible();
