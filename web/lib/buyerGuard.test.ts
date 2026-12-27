@@ -4,7 +4,8 @@ import type { ToolSource } from '@tensorpass/aiconnect';
 import { BuyerGuard, refusal } from './buyerGuard.ts';
 
 const item = { id: 'kilim-rug', name: 'Handwoven kilim rug', blurb: '', list_price: 420 };
-const limits = { item, limit: 300, trades: ['slow_delivery'] };
+const seller = { id: 'steady', name: 'The regular', blurb: '' };
+const limits = { item, seller, limit: 300, trades: ['slow_delivery'] };
 
 function guarded() {
   const sent: string[] = [];
@@ -42,7 +43,9 @@ test('only the trades the buyer allowed leave the page', () => {
 
 test('another item, another tool and a missing brief are held back', async () => {
   const { guard, sent } = guarded();
-  assert.match(refusal('open_haggle', { item_id: 'chess-set' }, limits)!, /kilim-rug only/);
+  assert.equal(refusal('open_haggle', { item_id: 'kilim-rug', seller: 'steady' }, limits), null);
+  assert.match(refusal('open_haggle', { item_id: 'chess-set', seller: 'steady' }, limits)!, /item_id kilim-rug/);
+  assert.match(refusal('open_haggle', { item_id: 'kilim-rug', seller: 'closing' }, limits)!, /seller steady only/);
   assert.match(String(await guard.callTool('export_buyers', {})), /does not use this tool/);
   guard.limits = null;
   assert.match(String(await guard.callTool('open_haggle', { item_id: 'kilim-rug' })), /gave no limit/);

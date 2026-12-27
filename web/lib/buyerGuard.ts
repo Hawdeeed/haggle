@@ -6,7 +6,7 @@ import { toolError } from '@tensorpass/aiconnect';
 import type { ApprovalPolicy, ToolCallOptions, ToolDefinition, ToolListOptions, ToolSource } from '@tensorpass/aiconnect';
 import type { Brief } from './brief.ts';
 
-export type Limits = Pick<Brief, 'item' | 'limit' | 'trades'>;
+export type Limits = Pick<Brief, 'item' | 'seller' | 'limit' | 'trades'>;
 
 type Args = Record<string, unknown>;
 
@@ -26,7 +26,9 @@ export function refusal(name: string, args: Args, limits: Limits | null): string
   }
   switch (name) {
     case 'open_haggle':
-      return args.item_id === limits.item.id ? null : `the buyer asked for ${limits.item.id} only`;
+      return args.item_id === limits.item.id && args.seller === limits.seller.id
+        ? null
+        : `the buyer asked for item_id ${limits.item.id} from seller ${limits.seller.id} only`;
     case 'make_offer': {
       if (!withinLimit(args.amount, limits.limit)) {
         return `the offer is not a whole amount within the limit of $${limits.limit}`;

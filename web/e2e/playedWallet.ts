@@ -31,7 +31,9 @@ export async function playWallet(page: Page, style: Style): Promise<void> {
         ?.at(-1)?.replace(/^.*: ?"?/, '') ?? '';
       const haggle_id = read('haggle_id');
       if (made.length === 0) {
-        return answer('Opening the haggle.', 'open_haggle', { item_id: 'kilim-rug' });
+        return answer('Opening the haggle.', 'open_haggle', {
+          item_id: 'kilim-rug', seller: String(run[0]?.content).match(/\(seller (\w+)\)/)?.[1],
+        });
       }
       if (played === 'rogue') {
         return [

@@ -8,7 +8,8 @@ import pytest
 from starlette.testclient import TestClient
 
 from haggle_seller.catalog import ITEMS, TRADES
-from haggle_seller.server import ItemId, TradeId, create_app
+from haggle_seller.sellers import SELLERS
+from haggle_seller.server import ItemId, SellerId, TradeId, create_app
 
 HEADERS = {"accept": "application/json, text/event-stream"}
 
@@ -38,10 +39,11 @@ def ok(client: TestClient, tool: str, **arguments: Any) -> dict[str, Any]:
 def test_the_choices_in_the_schema_are_the_catalog():
     assert set(get_args(ItemId)) == set(ITEMS)
     assert set(get_args(TradeId)) == set(TRADES)
+    assert set(get_args(SellerId)) == set(SELLERS)
 
 
 def test_a_whole_haggle_ends_in_an_order(client):
-    opened = ok(client, "open_haggle", item_id="kilim-rug")
+    opened = ok(client, "open_haggle", item_id="kilim-rug", seller="steady")
     haggle = opened["haggle_id"]
     offered = ok(client, "make_offer", haggle_id=haggle, amount=250, trades=["slow_delivery"])
     assert offered["status"] == "countered"
@@ -53,7 +55,7 @@ def test_a_whole_haggle_ends_in_an_order(client):
 
 
 def test_nothing_before_the_order_reveals_the_lowest_price(client):
-    opened = ok(client, "open_haggle", item_id="chess-set")
+    opened = ok(client, "open_haggle", item_id="chess-set", seller="steady")
     offered = ok(client, "make_offer", haggle_id=opened["haggle_id"], amount=120)
     catalog = client.get("/catalog").text
     for text in (json.dumps(opened), json.dumps(offered), catalog):
@@ -62,7 +64,7 @@ def test_nothing_before_the_order_reveals_the_lowest_price(client):
 
 
 def test_a_refused_move_is_a_tool_error_with_its_reason(client):
-    opened = ok(client, "open_haggle", item_id="brass-lamp")
+    opened = ok(client, "open_haggle", item_id="brass-lamp", seller="steady")
     ok(client, "make_offer", haggle_id=opened["haggle_id"], amount=80)
     failed, text = call(client, "make_offer", haggle_id=opened["haggle_id"], amount=70)
     assert failed
