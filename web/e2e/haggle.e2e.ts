@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { playWallet } from './playedWallet.ts';
@@ -135,6 +136,21 @@ test('the scores of the visitor and of their AI are kept side by side', async ({
   await page.screenshot({ path: info.outputPath('scores.png'), fullPage: true });
   await board.getByRole('button', { name: 'Clear the scores' }).click();
   await expect(board).toHaveCount(0);
+});
+
+test('a receipt is saved as a picture where the device cannot share files', async ({ page }, info) => {
+  await page.addInitScript(() => Object.assign(navigator, { canShare: () => false }));
+  await playWallet(page, 'fair');
+  await send(page, 400, 'Delivery in three weeks');
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Buy it' }).click();
+  const saved = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Share as a picture' }).click();
+  const file = await saved;
+  expect(file.suggestedFilename()).toBe('haggle-receipt.png');
+  await file.saveAs(info.outputPath('shared.png'));
+  const bytes = await readFile(info.outputPath('shared.png'));
+  // The width and the height stand at fixed places in a PNG.
+  expect([bytes.readUInt32BE(16), bytes.readUInt32BE(20)]).toEqual([1200, 630]);
 });
 
 test('a haggle by hand says so when the seller cannot be reached', async ({ page }) => {

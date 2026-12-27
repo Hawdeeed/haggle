@@ -11,4 +11,4 @@ Each line becomes an issue and a branch of its own.
 ## Later
 
 - [x] Let a visitor bargain by hand against the same seller, to compare with their AI.
-- [ ] Share a receipt as an image.
+- [x] Share a receipt as an image.

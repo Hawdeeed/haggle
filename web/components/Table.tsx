@@ -8,6 +8,7 @@ import type { ToolActivity } from '@tensorpass/aiconnect-react';
 import type { Brief, Trade } from '../lib/brief.ts';
 import type { Negotiation, Player, Receipt } from '../lib/negotiation.ts';
 import { PriceChart } from './PriceChart.tsx';
+import { ShareReceipt } from './ShareReceipt.tsx';
 
 const namesOf = (ids: string[], trades: Trade[]) => ids
   .map((id) => trades.find((trade) => trade.id === id)?.name ?? id).join(', ');
@@ -37,7 +38,13 @@ export function PurchaseCard({ activity, item, given, trades }: PurchaseCardProp
   );
 }
 
-export function ReceiptCard({ receipt, player }: { receipt: Receipt; player: Player }) {
+interface ReceiptCardProps {
+  receipt: Receipt;
+  player: Player;
+  seller: string;
+}
+
+export function ReceiptCard({ receipt, player, seller }: ReceiptCardProps) {
   return (
     <section className="receipt" aria-labelledby="receipt-title">
       <h2 id="receipt-title">Sold for ${receipt.price}</h2>
@@ -51,6 +58,7 @@ export function ReceiptCard({ receipt, player }: { receipt: Receipt; player: Pla
       <p className="score">
         {player === 'ai' ? 'Your AI' : 'You'} won <strong>{receipt.score}%</strong> of the room the seller had to give.
       </p>
+      <ShareReceipt receipt={receipt} player={player} seller={seller} />
     </section>
   );
 }

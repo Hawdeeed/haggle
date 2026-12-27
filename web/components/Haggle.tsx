@@ -125,7 +125,7 @@ function Bargain({ catalog }: { catalog: Catalog }) {
         <h2>{brief.item.name}</h2>
         <p>{brief.seller.name} lists it at ${brief.item.list_price}. Your limit is ${brief.limit}.</p>
       </div>
-      {receipt && <ReceiptCard receipt={receipt} player="ai" />}
+      {receipt && <ReceiptCard receipt={receipt} player="ai" seller={brief.seller.name} />}
       {waiting && (
         <PurchaseCard
           key={waiting.call.id} activity={waiting} item={brief.item.name}

@@ -10,4 +10,5 @@
 - Web: the stall, a live price chart, the purchase card and a receipt with a score.
 - Web: bargain by hand, with no AI account, against the same sellers.
 - Web: a scoreboard of the visitor and each AI model, kept in the browser.
+- Web: share a receipt as a picture made in the browser.
 - Tests: whole haggles in a browser, with an honest AI and a rogue one.

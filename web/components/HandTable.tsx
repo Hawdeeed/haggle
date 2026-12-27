@@ -81,7 +81,7 @@ export function HandTable({ hand, brief, catalog }: { hand: HandHaggle; brief: B
         <h2>{brief.item.name}</h2>
         <p>{brief.seller.name} lists it at ${brief.item.list_price}. Your limit is ${brief.limit}.</p>
       </div>
-      {receipt && <ReceiptCard receipt={receipt} player="you" />}
+      {receipt && <ReceiptCard receipt={receipt} player="you" seller={brief.seller.name} />}
       <div className="voice" aria-live="polite" aria-busy={hand.busy}>
         {hand.busy && <p className="working">The seller is thinking…</p>}
         {!hand.busy && !receipt && last && <p className="says">“{last.says}”</p>}
