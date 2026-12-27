@@ -116,6 +116,27 @@ test('a buyer without an AI bargains by hand, under the same limit', async ({ pa
   expect(sent.join('\n')).not.toContain('397');
 });
 
+test('the scores of the visitor and of their AI are kept side by side', async ({ page }, info) => {
+  await playWallet(page, 'fair');
+  await send(page, 400);
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Buy it' }).click();
+  const board = page.getByRole('region', { name: 'Who bargains best' });
+  await expect(board.getByRole('rowheader', { name: 'Claude, played-model' })).toBeVisible();
+  await page.getByRole('button', { name: 'Start another haggle' }).click();
+
+  await page.getByLabel('The most you will pay').fill('420');
+  await page.getByRole('button', { name: 'Bargain myself' }).click();
+  await page.getByRole('button', { name: 'Buy it for $420' }).click();
+  await expect(board.getByRole('row', { name: /^You 0% 1/ })).toBeVisible();
+
+  // The scores outlive the page, and the deals already counted are not counted again.
+  await page.reload();
+  await expect(board.getByRole('rowheader')).toHaveText(['Claude, played-model', 'You']);
+  await page.screenshot({ path: info.outputPath('scores.png'), fullPage: true });
+  await board.getByRole('button', { name: 'Clear the scores' }).click();
+  await expect(board).toHaveCount(0);
+});
+
 test('a haggle by hand says so when the seller cannot be reached', async ({ page }) => {
   await page.goto('/');
   await page.route('**/api/mcp', (route) => route.abort());

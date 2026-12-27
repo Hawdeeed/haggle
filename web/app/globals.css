@@ -145,6 +145,12 @@ button:focus-visible, input[type='checkbox']:focus-visible { outline: 3px solid 
 }
 
 .ledger { overflow-x: auto; }
+.scoreboard { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; justify-items: start; margin-top: 3rem; }
+.haggle .scoreboard { margin-top: 0; }
+.scoreboard h2 { font-size: 1.375rem; }
+.scoreboard .help { margin: 0; }
+.scoreboard .ledger { width: 100%; }
+.scoreboard tbody th { color: var(--ink); font-size: 1rem; font-weight: 600; }
 table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 caption { padding-bottom: 0.5rem; font-weight: 600; text-align: left; }
 th, td { padding: 0.625rem 1rem 0.625rem 0; border-top: 1px solid var(--line); text-align: left; vertical-align: top; }
